@@ -77,10 +77,12 @@ app.use(cors({
   origin: (origin, cb) => {
     // Same-origin and non-browser requests carry no Origin header
     if (!origin || allowedOrigins.has(origin)) return cb(null, true);
-    // Allow any Vercel deployment preview or production domain
+    // Allow any localhost, 127.0.0.1, Vercel preview/production, or Render domain
     try {
-      const hostname = new URL(origin).hostname;
-      if (hostname.endsWith('.vercel.app')) return cb(null, true);
+      const url = new URL(origin);
+      if (url.hostname === 'localhost' || url.hostname === '127.0.0.1') return cb(null, true);
+      if (url.hostname.endsWith('.vercel.app')) return cb(null, true);
+      if (url.hostname.endsWith('.onrender.com')) return cb(null, true);
     } catch { /* ignore */ }
     cb(new Error('CORS blocked'));
   },
@@ -3003,7 +3005,8 @@ const handleSignup = (req, res) => {
     const defaultEnrolled = JSON.stringify(initialEnrolledIds);
 
     const userRole = (typeof role === 'string' && (role.toLowerCase() === 'moderator' || role.toLowerCase() === 'admin')) ? 'moderator' : 'student';
-    const onboardingDone = userRole === 'moderator' ? 1 : 0;
+    // Both students and moderators already configured their degree, branch, semester, and college during signup
+    const onboardingDone = 1;
 
     db.prepare(`
       INSERT INTO users (
@@ -3108,7 +3111,12 @@ app.post('/api/user/onboarding', (req, res) => {
       return res.status(400).json({ success: false, error: 'Stream/branch is required' });
     }
 
-    const enrolledArr = Array.isArray(enrolledSubjects) ? enrolledSubjects : [];
+    const currentEnrolled = (Array.isArray(user.enrolledSubjects) && user.enrolledSubjects.length > 0)
+      ? user.enrolledSubjects
+      : ['os', 'dbms', 'cn', 'se', 'toc'];
+    const enrolledArr = (Array.isArray(enrolledSubjects) && enrolledSubjects.length > 0)
+      ? enrolledSubjects
+      : currentEnrolled;
     const sem = parseInt(semester) || user.semester || 1;
 
     db.prepare(`

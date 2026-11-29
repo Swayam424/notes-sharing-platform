@@ -35,8 +35,9 @@ function clearToken(): void {
 }
 
 export const API_BASE = (
-  import.meta.env.VITE_API_URL ||
-  (import.meta.env.DEV ? '' : 'https://notes-sharing-platform-fjjl.onrender.com')
+  import.meta.env.VITE_API_URL !== undefined
+    ? import.meta.env.VITE_API_URL
+    : 'https://notes-sharing-platform-fjjl.onrender.com'
 ).replace(/\/$/, '');
 
 export function apiUrl(path: string): string {

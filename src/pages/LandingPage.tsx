@@ -90,7 +90,23 @@ export default function LandingPage() {
     setAuthOpen(true);
   };
 
-
+  const fillDemoAccount = async (demoEmail: string, demoPass: string) => {
+    setAuthTab('signin');
+    setAuthError(null);
+    setForm(prev => ({ ...prev, email: demoEmail, password: demoPass }));
+    setSubmitting(true);
+    try {
+      const result = await api.login(demoEmail, demoPass);
+      loginWithUser(result.user);
+      setAuthOpen(false);
+      const isMod = result.user.role?.toLowerCase() === 'moderator' || result.user.role?.toLowerCase() === 'admin';
+      navigate(isMod ? '/admin/moderation' : '/dashboard');
+    } catch (err) {
+      setAuthError(err instanceof Error ? err.message : 'Sign in failed. Please try again.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -105,13 +121,13 @@ export default function LandingPage() {
         setAuthError('Password must be at least 6 characters.');
         return;
       }
+      if (form.stream === 'other' && !form.customStream.trim()) {
+        setAuthError('Please specify your academic branch or specialization.');
+        return;
+      }
     }
 
     setSubmitting(true);
-    if (authTab === 'signup' && form.stream === 'other' && !form.customStream.trim()) {
-      setAuthError('Please specify your academic branch or specialization.');
-      return;
-    }
 
     try {
       const effectiveStream = form.stream === 'other' ? form.customStream.trim() : form.stream;
@@ -557,6 +573,38 @@ export default function LandingPage() {
               <button type="submit" className="btn btn-primary btn-lg" disabled={submitting} style={{ width: '100%' }}>
                 {submitting ? 'One moment…' : authTab === 'signin' ? 'Sign in' : 'Create account'}
               </button>
+
+              {authTab === 'signin' && (
+                <div style={{ marginTop: '16px', borderTop: '1px solid var(--color-border)', paddingTop: '14px' }}>
+                  <div style={{ fontSize: '11px', color: 'var(--color-muted)', textAlign: 'center', marginBottom: '8px', fontWeight: 600 }}>
+                    ⚡ Instant Demo Sign-In (For Presentations)
+                  </div>
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
+                    <button
+                      type="button"
+                      className="btn btn-secondary btn-sm"
+                      disabled={submitting}
+                      onClick={() => fillDemoAccount('student@atelier.edu', 'password123')}
+                      style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '2px', padding: '8px 4px', height: 'auto' }}
+                      title="Sign in immediately as a student"
+                    >
+                      <span style={{ fontWeight: 600, fontSize: '12px' }}>Student Demo</span>
+                      <span style={{ fontSize: '10px', color: 'var(--color-muted)' }}>Nishant (Sem 5)</span>
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-secondary btn-sm"
+                      disabled={submitting}
+                      onClick={() => fillDemoAccount('moderator@atelier.edu', 'password123')}
+                      style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '2px', padding: '8px 4px', height: 'auto' }}
+                      title="Sign in immediately as a moderator"
+                    >
+                      <span style={{ fontWeight: 600, fontSize: '12px' }}>Moderator Demo</span>
+                      <span style={{ fontSize: '10px', color: 'var(--color-muted)' }}>Priya (Mod Desk)</span>
+                    </button>
+                  </div>
+                </div>
+              )}
             </form>
           </div>
         </div>
