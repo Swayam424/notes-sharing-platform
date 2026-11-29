@@ -1,4 +1,4 @@
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useState, useEffect } from 'react';
 import { BrowserRouter, Routes, Route, Outlet, Navigate } from 'react-router';
 import { AppProvider } from './context/AppContext';
 import Sidebar from './components/Sidebar';
@@ -23,11 +23,47 @@ const StudyAssistant = lazy(() => import('./pages/StudyAssistant'));
 
 import { useApp } from './context/appState';
 
-function PageLoader({ label = 'Loading' }: { label?: string }) {
+function PageLoader({ label = 'Loading Atelier Study Space…' }: { label?: string }) {
+  const [slowNotice, setSlowNotice] = useState(false);
+
+  useEffect(() => {
+    const timer = setTimeout(() => setSlowNotice(true), 3000);
+    return () => clearTimeout(timer);
+  }, []);
+
   return (
-    <div className="page-loader" role="status" aria-live="polite">
-      <span className="page-loader__bar" />
-      <span className="visually-hidden">{label}</span>
+    <div
+      style={{
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'center',
+        justifyContent: 'center',
+        minHeight: '60vh',
+        gap: '14px',
+        padding: '24px',
+        textAlign: 'center',
+      }}
+      role="status"
+      aria-live="polite"
+    >
+      <div
+        style={{
+          width: '32px',
+          height: '32px',
+          borderRadius: '50%',
+          border: '3px solid var(--color-border, #E2D9CC)',
+          borderTopColor: 'var(--color-primary, #D95D39)',
+          animation: 'spin 0.8s linear infinite',
+        }}
+      />
+      <div style={{ fontSize: '14px', fontWeight: 600, color: 'var(--color-deep, #1E1B18)' }}>
+        {label}
+      </div>
+      {slowNotice && (
+        <div style={{ fontSize: '12px', color: 'var(--color-muted, #7A7265)', maxWidth: '360px', lineHeight: 1.5 }}>
+          ☁️ Connecting to cloud server. If the server was idle, it may take a few moments to spin up.
+        </div>
+      )}
     </div>
   );
 }

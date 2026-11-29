@@ -61,6 +61,11 @@ export default function LandingPage() {
     if (authParam) setSearchParams({}, { replace: true });
   }, [authParam, setSearchParams]);
 
+  // Pre-warm backend immediately on landing page mount so Render cold start is resolved early
+  useEffect(() => {
+    fetch(api.apiUrl('/api/health')).catch(() => {});
+  }, []);
+
   useEffect(() => {
     if (!authOpen) return;
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setAuthOpen(false); };
