@@ -567,15 +567,28 @@ export function seedDemoUsers() {
       defaultSubjects, 5, now
     );
   } else {
-    // Ensure existing demo users have onboarding_completed = 1 and populated subjects
+    // Ensure existing demo users have guaranteed valid passwords, onboarding_completed = 1, and populated subjects
     db.prepare(`
       UPDATE users 
-      SET onboarding_completed = 1,
+      SET password_hash = ?,
+          salt = ?,
+          onboarding_completed = 1,
           stream = COALESCE(stream, 'Computer Science & Engineering'),
           degree = COALESCE(degree, 'B.Tech / B.E.'),
           enrolled_subjects = CASE WHEN enrolled_subjects IS NULL OR enrolled_subjects = '[]' THEN ? ELSE enrolled_subjects END
-      WHERE email IN ('student@atelier.edu', 'moderator@atelier.edu')
-    `).run(defaultSubjects);
+      WHERE email = 'student@atelier.edu'
+    `).run(studentPass.hash, studentPass.salt, defaultSubjects);
+
+    db.prepare(`
+      UPDATE users 
+      SET password_hash = ?,
+          salt = ?,
+          onboarding_completed = 1,
+          stream = COALESCE(stream, 'Computer Science & Engineering'),
+          degree = COALESCE(degree, 'B.Tech / B.E.'),
+          enrolled_subjects = CASE WHEN enrolled_subjects IS NULL OR enrolled_subjects = '[]' THEN ? ELSE enrolled_subjects END
+      WHERE email = 'moderator@atelier.edu'
+    `).run(modPass.hash, modPass.salt, defaultSubjects);
   }
 }
 
