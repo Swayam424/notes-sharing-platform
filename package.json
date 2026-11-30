@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dev:all": "node scripts/start-dev.js",
     "start": "node server/src/server.js",
     "server": "node server/src/server.js",
     "build": "tsc -b && vite build",
