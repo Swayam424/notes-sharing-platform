@@ -14,18 +14,18 @@
 
 ---
 
-## 🔑 1-Click Instant Demo Accounts
+## 🔑 Authentication Options (Real Accounts & Demo)
 
-You **do not need to type passwords or create accounts** during the live presentation. 
+### Option 1: Real Account Registration & Sign-In (Recommended for Defense)
+1. Click **"Get started"** or **"Create account"**.
+2. Enter your real details (e.g. `yourname@university.edu`, password &ge; 6 characters, select Degree, Branch, and Semester).
+3. Click **"Create account"** &rarr; You are authenticated and taken **directly to `/dashboard`**!
+4. When signing back in, enter your exact email and password on the **"Sign in"** tab.
 
-1. Open the website: [https://notes-sharing-platform-psi.vercel.app](https://notes-sharing-platform-psi.vercel.app)
-2. Click **"Sign in"** (top right)
-3. Under the password field, click either of the **⚡ Instant Demo Sign-In** chips:
-
-| Demo Role | Quick Button | Credentials (If typed manually) | What it showcases |
-| :--- | :--- | :--- | :--- |
-| **Student** | **Student Demo** | `student@atelier.edu` / `password123` | Nishant Verma (Sem 5, CS), Dashboard, Activity Tracker, Notes, AI Assistant |
-| **Moderator** | **Moderator Demo** | `moderator@atelier.edu` / `password123` | Priya Sharma (Staff), Flagged note review, Quarantine, Community Safety Desk |
+### Option 2: 1-Click Instant Demo Accounts (Fast Backup)
+Inside the **"Sign in"** tab, you also have 1-click quick login buttons:
+* **Student Demo**: `student@atelier.edu` / `password123` (Nishant Verma, Sem 5, CS)
+* **Moderator Demo**: `moderator@atelier.edu` / `password123` (Priya Sharma, Quality Review Desk)
 
 ---
 
