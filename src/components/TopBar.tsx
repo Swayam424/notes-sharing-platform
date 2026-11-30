@@ -1,8 +1,8 @@
 import { useState, useEffect, useRef, useMemo } from 'react';
 import { useLocation, useNavigate } from 'react-router';
-import { Search, Plus, ChevronRight, ChevronDown, Menu } from 'lucide-react';
+import { Search, Plus, ChevronRight, ChevronDown, Menu, Bell } from 'lucide-react';
 import { useApp } from '../context/appState';
-import { api } from '../services/api';
+import { api, type NoteRequest } from '../services/api';
 import type { Subject } from '../data/mockData';
 import { DEGREE_OPTIONS, getStreamShortCode } from '../data/degrees';
 
@@ -26,6 +26,37 @@ export default function TopBar() {
   const [liveSubjects, setLiveSubjects] = useState<Subject[]>([]);
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
+
+  // Peer note request live notifications
+  const [openRequests, setOpenRequests] = useState<NoteRequest[]>([]);
+  const [notifOpen, setNotifOpen] = useState(false);
+  const notifRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const fetchLiveRequests = () => {
+      api.getNoteRequests({ status: 'open' })
+        .then(setOpenRequests)
+        .catch(() => {});
+    };
+    fetchLiveRequests();
+    const timer = setInterval(fetchLiveRequests, 10000);
+    return () => clearInterval(timer);
+  }, [refreshKey]);
+
+  // Close notifications dropdown on outside click
+  useEffect(() => {
+    function handleClickOutside(event: MouseEvent) {
+      if (notifRef.current && !notifRef.current.contains(event.target as Node)) {
+        setNotifOpen(false);
+      }
+    }
+    if (notifOpen) {
+      document.addEventListener('mousedown', handleClickOutside);
+    }
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, [notifOpen]);
 
   const currentSem = user?.semester || 5;
   const currentStream = user?.stream || 'Computer Science & Engineering';
@@ -279,6 +310,186 @@ export default function TopBar() {
         <span className="topbar-search-text">Search notes, topics…</span>
         <span className="topbar-search-kbd">⌘K</span>
       </button>
+
+      {/* Classmate Requests & Peer Activity Notification Bell (Desktop & Mobile) */}
+      <div className="topbar-notif-wrap" ref={notifRef} style={{ position: 'relative' }}>
+        <button
+          type="button"
+          className="topbar-mobile-icon-btn"
+          onClick={() => setNotifOpen(!notifOpen)}
+          aria-label="Peer note request notifications"
+          title={`${openRequests.length} open classmate note requests`}
+          style={{
+            position: 'relative',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            width: '38px',
+            height: '38px',
+            borderRadius: '10px',
+            border: '1px solid var(--color-border)',
+            background: notifOpen ? 'var(--color-surface-hover, rgba(0,0,0,0.04))' : 'var(--color-surface)',
+            color: openRequests.length > 0 ? 'var(--color-primary)' : 'var(--color-muted)',
+            cursor: 'pointer',
+            transition: 'all 0.15s ease'
+          }}
+        >
+          <Bell size={18} strokeWidth={2} />
+          {openRequests.length > 0 && (
+            <span
+              style={{
+                position: 'absolute',
+                top: '-4px',
+                right: '-4px',
+                minWidth: '18px',
+                height: '18px',
+                padding: '0 4px',
+                borderRadius: '999px',
+                background: 'var(--color-primary, #D95D39)',
+                color: '#FFFFFF',
+                fontSize: '10px',
+                fontWeight: 700,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                boxShadow: '0 2px 4px rgba(217, 93, 57, 0.4)',
+                border: '1.5px solid var(--color-surface, #FFFFFF)'
+              }}
+            >
+              {openRequests.length}
+            </span>
+          )}
+        </button>
+
+        {notifOpen && (
+          <div
+            style={{
+              position: 'absolute',
+              top: 'calc(100% + 8px)',
+              right: 0,
+              width: '340px',
+              maxWidth: '90vw',
+              background: 'var(--color-surface, #FFFFFF)',
+              border: '1px solid var(--color-border)',
+              borderRadius: '12px',
+              boxShadow: '0 12px 36px rgba(0,0,0,0.14)',
+              zIndex: 1000,
+              overflow: 'hidden',
+              animation: 'fadeIn 0.15s ease'
+            }}
+          >
+            <div style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              padding: '12px 16px',
+              borderBottom: '1px solid var(--color-border-light, #eee)',
+              background: 'var(--color-base, #faf8f5)'
+            }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <Bell size={15} color="var(--color-primary)" />
+                <span style={{ fontWeight: 600, fontSize: '13px', color: 'var(--color-deep)' }}>
+                  Classmate Note Requests
+                </span>
+              </div>
+              <span style={{
+                fontSize: '11px',
+                fontWeight: 600,
+                padding: '2px 8px',
+                borderRadius: '999px',
+                background: 'var(--color-primary-muted, rgba(217,93,57,0.1))',
+                color: 'var(--color-primary, #D95D39)'
+              }}>
+                {openRequests.length} Open
+              </span>
+            </div>
+
+            <div style={{ maxHeight: '340px', overflowY: 'auto', padding: '8px' }}>
+              {openRequests.length === 0 ? (
+                <div style={{ padding: '24px 16px', textAlign: 'center', color: 'var(--color-muted)', fontSize: '13px' }}>
+                  🎉 No open requests! When any classmate asks for notes, you will receive an instant notification here.
+                </div>
+              ) : (
+                openRequests.slice(0, 5).map(req => (
+                  <div
+                    key={req.id}
+                    style={{
+                      padding: '10px 12px',
+                      borderRadius: '8px',
+                      border: '1px solid var(--color-border-light, #f0f0f0)',
+                      marginBottom: '6px',
+                      background: 'var(--color-surface, #ffffff)',
+                      transition: 'background 0.15s ease'
+                    }}
+                  >
+                    <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '8px', marginBottom: '4px' }}>
+                      <span style={{ fontWeight: 600, fontSize: '12.5px', color: 'var(--color-deep)' }}>
+                        {req.topicName}
+                      </span>
+                      <span style={{ fontSize: '10px', color: 'var(--color-muted)', flexShrink: 0 }}>
+                        {req.subjectName || req.subjectCode}
+                      </span>
+                    </div>
+                    <div style={{ fontSize: '11px', color: 'var(--color-muted)', marginBottom: '8px' }}>
+                      Requested by <strong>{req.requesterName}</strong>
+                    </div>
+                    <div style={{ display: 'flex', gap: '6px' }}>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setNotifOpen(false);
+                          setUploadOpen(true);
+                        }}
+                        className="btn btn-primary btn-sm"
+                        style={{ fontSize: '11px', height: '26px', padding: '0 8px', flex: 1 }}
+                      >
+                        Upload to Fulfill
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setNotifOpen(false);
+                          navigate('/notes?view=requests');
+                        }}
+                        className="btn btn-secondary btn-sm"
+                        style={{ fontSize: '11px', height: '26px', padding: '0 8px' }}
+                      >
+                        View Board
+                      </button>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+
+            <div style={{
+              padding: '8px 12px',
+              borderTop: '1px solid var(--color-border-light, #eee)',
+              textAlign: 'center',
+              background: 'var(--color-base, #faf8f5)'
+            }}>
+              <button
+                type="button"
+                onClick={() => {
+                  setNotifOpen(false);
+                  navigate('/notes?view=requests');
+                }}
+                style={{
+                  background: 'none',
+                  border: 'none',
+                  color: 'var(--color-primary)',
+                  fontSize: '11px',
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                  padding: 0
+                }}
+              >
+                View all classmate requests on board →
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
 
       {/* Upload Button (Desktop) */}
       <button
